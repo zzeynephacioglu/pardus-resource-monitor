@@ -1,0 +1,24 @@
+#Log dosyalari
+logs/*
+*.log
+!logs/.gitkeep
+
+#Rapor dosyalari
+reports/*.csv
+
+#Gecici dosyalar
+*.tmp
+
+#VS Code ayarlari
+.vscode/
+
+#macOS sistem dosyalari
+.DS_Store
+
+#Environment variables
+.env
+
+#Temporary files
+*.tmp
+*.bak
+*.swp
