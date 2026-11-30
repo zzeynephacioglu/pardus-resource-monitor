@@ -2,10 +2,10 @@
 
 set -o pipefail
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" #Projenin bulunduğu klasorun yolunu tutmak icin
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 1 #Projenin bulunduğu klasorun yolunu tutmak icin
 
-#Ayar dosyasının yolu
-CONFIG_FILE="$PROJECT_DIR/config.conf"
+CONFIG_FILE="$PROJECT_DIR/config.conf" #Ayar dosyasının yolu
+DISK_SCRIPT="$PROJECT_DIR/lib/disk.sh" #Disk kullanim hesaplama dosya yolu
 
 #Config dosyasini yukleme
 load_config() {
@@ -14,27 +14,78 @@ load_config() {
     return 1
   fi #if blogunu kapatmak icin
   
+  #config dosyasini programa yukleme
   # shellcheck source=config.conf
-  source "$CONFIG_FILE" #config dosyasni programa yukleme
+  source "$CONFIG_FILE" || {
+    echo "Hata: Config dosyası yüklenemedi." >&2
+    return 1
+  } 
+
+  return 0
+}
+
+#Disk hesaplama fonksiyonunu yuklemek icin
+disk_modulu_yukle() {
+  if [[ ! -r "$DISK_SCRIPT" ]]; then
+    echo "Hata: disk.sh bulunamadı: $DISK_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/disk.sh
+  source "$DISK_SCRIPT" || return 1
+
+  return 0
 }
 
 #Esik degerleri dogrulama
 validate_config() {
   local deger #yerel degisken okuma
 
-  for deger in "$CPU_UYARI" "$RAM_UYARI" "$DISK_KRITIK"; do #esik degerleirni sirayla deger degiskenine ata
+  #esik degerlerini sirayla diziye atama
+  local -a esik_degerleri=(
+    "$CPU_UYARI"
+    "$CPU_KRITIK"
+    "$RAM_UYARI"
+    "$RAM_KRITIK"
+    "$DISK_UYARI"
+    "$DISK_KRITIK"
+   )
 
-    if ! [[ "$deger" =~ ^[0-9]{1,3}$ ]]; then #degerin sayisal olup olmadigini kontrol et
+  for deger in "${esik_degerleri[@]}"; do 
+
+    #degerin sayisal olup olmadigini kontrol et
+    if ! [[ "$deger" =~ ^[0-9]{1,3}$ ]]; then 
       echo "Hata: Eşik değerleri tam sayı olmalıdır." >&2
       return 1
     fi
 
-    if (( 10#$deger < 1 || 10#$deger > 100 )); then #degerin 1-100 arasi oldugunu kontrol et
+    #degerin 1-100 arasi oldugunu kontrol et
+    if (( 10#$deger < 1 || 10#$deger > 100 )); then 
       echo "Hata: Eşik değerleri 1-100 arasında olmalıdır." >&2
       return 1
     fi
-
+  
   done #dongu kapatma
+
+  #Uyari ve kritik esiklerini karsilastirma
+  if (( 10#$CPU_UYARI >= 10#$CPU_KRITIK )) ||
+    (( 10#$RAM_UYARI >= 10#$RAM_KRITIK )) ||
+    (( 10#$DISK_UYARI >= 10#$DISK_KRITIK )); then
+    echo "Hata: Uyarı eşiği değeri kritik eşiğinden küçük olmalıdır." >&2
+    return 1
+  fi
+
+  #izleme araligi kontrolu
+  if ! [[ "$IZLEME_ARALIK" =~ ^[1-9][0-9]{0,5}$ ]]; then
+    echo "Hata: İzleme aralığı pozitif tam sayı olmalıdır." >&2
+    return 1
+  fi
+
+  #Listelenecek surec sayisi kontrolu
+  if ! [[ "$EN_COK_SUREC_SAYISI" =~ ^[1-9][0-9]{0,5}$ ]]; then
+    echo "Hata: Süreç sayısı pozitif tam sayı olmalıdır." >&2
+    return 1
+  fi
 
   return 0
 }
@@ -51,6 +102,7 @@ show_help() {
     echo " ./monitor.sh --cli   Komut Satırı Modu"
     echo " ./monitor.sh --help, -h   Yardım Menüsünü Göster"
     echo " ./monitor.sh --config   Mevcut Ayarları Göster"
+    echo " ./monitor.sh --test-disk   Disk Kullanımını Test Et"
     echo ""
 }
 
@@ -73,9 +125,9 @@ run_cli() {
 show_config() {
   echo "Mevcut Uygulama Ayarları"
   echo "--------------------------"
-  echo "CPU sınırı: %$CPU_UYARI"
-  echo "RAM sınırı: %$RAM_UYARI"
-  echo "Disk sınırı: %$DISK_KRITIK"
+  echo "CPU sınırı: %$CPU_UYARI / %$CPU_KRITIK"
+  echo "RAM sınırı: %$RAM_UYARI / %$RAM_KRITIK"
+  echo "Disk sınırı: %$DISK_UYARI / %$DISK_KRITIK"
   echo "Ölçüm aralığı: $IZLEME_ARALIK saniye"
   echo "Süreç sayısı: $EN_COK_SUREC_SAYISI"
 }
@@ -103,6 +155,17 @@ main() {
       load_config || return 1
       validate_config || return 1
       show_config
+      ;;
+
+    --test-disk) 
+      load_config || return 1
+      validate_config || return 1
+      disk_modulu_yukle || return 1
+
+      local disk_kullanim
+      disk_kullanim=$(disk_kullanim_hesapla) || return 1
+
+      echo "Disk kullanımı: %$disk_kullanim"
       ;;
 
     *) #gecersiz parametreleri yakalamak icin
