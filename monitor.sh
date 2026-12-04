@@ -6,6 +6,8 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 1 #Projenin 
 
 CONFIG_FILE="$PROJECT_DIR/config.conf" #Ayar dosyasının yolu
 DISK_SCRIPT="$PROJECT_DIR/lib/disk.sh" #Disk kullanim hesaplama dosya yolu
+MEMORY_SCRIPT="$PROJECT_DIR/lib/memory.sh" #Ram kullanim hesaplama dosya yolu
+
 
 #Config dosyasini yukleme
 load_config() {
@@ -33,6 +35,19 @@ disk_modulu_yukle() {
 
   #shellcheck source=lib/disk.sh
   source "$DISK_SCRIPT" || return 1
+
+  return 0
+}
+
+#Ram hesaplama fonksiyonunu yuklemek icin
+memory_modulu_yukle() {
+  if [[ ! -r "$MEMORY_SCRIPT" ]]; then
+    echo "Hata: memory.sh bulunamadı: $MEMORY_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/memory.sh
+  source "$MEMORY_SCRIPT" || return 1
 
   return 0
 }
@@ -103,6 +118,7 @@ show_help() {
     echo " ./monitor.sh --help, -h   Yardım Menüsünü Göster"
     echo " ./monitor.sh --config   Mevcut Ayarları Göster"
     echo " ./monitor.sh --test-disk   Disk Kullanımını Test Et"
+    echo " ./monitor.sh --test-memory   RAM Kullanımını Test Et"
     echo ""
 }
 
@@ -157,7 +173,7 @@ main() {
       show_config
       ;;
 
-    --test-disk) 
+    --test-disk) #disk kullanimini test etme
       load_config || return 1
       validate_config || return 1
       disk_modulu_yukle || return 1
@@ -166,6 +182,17 @@ main() {
       disk_kullanim=$(disk_kullanim_hesapla) || return 1
 
       echo "Disk kullanımı: %$disk_kullanim"
+      ;;
+
+    --test-memory) #ram kullanimini test etme
+      load_config || return 1
+      validate_config || return 1
+      memory_modulu_yukle || return 1
+
+      local ram_kullanim
+      ram_kullanim=$(ram_kullanim_hesapla "${2:-/proc/meminfo}") || return 1 #terminalden verilen ikinci paremetreyi alir
+
+      echo "RAM kullanımı: %$ram_kullanim"
       ;;
 
     *) #gecersiz parametreleri yakalamak icin
