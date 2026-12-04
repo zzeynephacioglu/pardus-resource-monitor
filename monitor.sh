@@ -7,6 +7,7 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 1 #Projenin 
 CONFIG_FILE="$PROJECT_DIR/config.conf" #Ayar dosyasının yolu
 DISK_SCRIPT="$PROJECT_DIR/lib/disk.sh" #Disk kullanim hesaplama dosya yolu
 MEMORY_SCRIPT="$PROJECT_DIR/lib/memory.sh" #Ram kullanim hesaplama dosya yolu
+CPU_SCRIPT="$PROJECT_DIR/lib/cpu.sh" #CPU kullanim hesaplama dosya yolu
 
 
 #Config dosyasini yukleme
@@ -48,6 +49,19 @@ memory_modulu_yukle() {
 
   #shellcheck source=lib/memory.sh
   source "$MEMORY_SCRIPT" || return 1
+
+  return 0
+}
+
+#CPU hesaplama fonksiyonunu yuklemek icin
+cpu_modulu_yukle() {
+  if [[ ! -r "$CPU_SCRIPT" ]]; then
+    echo "Hata: cpu.sh bulunamadı: $CPU_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/cpu.sh
+  source "$CPU_SCRIPT" || return 1
 
   return 0
 }
@@ -119,6 +133,7 @@ show_help() {
     echo " ./monitor.sh --config   Mevcut Ayarları Göster"
     echo " ./monitor.sh --test-disk   Disk Kullanımını Test Et"
     echo " ./monitor.sh --test-memory   RAM Kullanımını Test Et"
+    echo " ./monitor.sh --test-cpu   CPU Kullanımını Test Et"
     echo ""
 }
 
@@ -193,6 +208,17 @@ main() {
       ram_kullanim=$(ram_kullanim_hesapla "${2:-/proc/meminfo}") || return 1 #terminalden verilen ikinci paremetreyi alir
 
       echo "RAM kullanımı: %$ram_kullanim"
+      ;;
+
+    --test-cpu) #cpu kullanimini test etme (parametre yoksa /proc/stat, iki dosya verilirse onlar kullanilir) 
+      load_config || return 1
+      validate_config || return 1
+      cpu_modulu_yukle || return 1
+
+      local cpu_kullanim
+      cpu_kullanim=$(cpu_kullanim_hesapla "${2:-/proc/stat}" "${3:-}") || return 1
+
+      echo "CPU kullanımı: %$cpu_kullanim"
       ;;
 
     *) #gecersiz parametreleri yakalamak icin
