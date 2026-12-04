@@ -6,7 +6,7 @@ ram_kullanim_hesapla() {
     local kullanilabilir_ram #kullanilabilir ram miktari
     local kullanilan_ram #hesaplanan kullanilan ram miktari
     local ram_kullanim #hesaplanan ram kullani yuzdesi
-    local bellek_dosyasi="${1:-/proc/meminfo}" #ram bilhilerinin alinacagi dosya (Varsayilan olarak /proc/meminfo dosyasini kullanir)
+    local bellek_dosyasi="${1:-/proc/meminfo}" #ram bilgilerinin alinacagi dosya (Varsayilan olarak /proc/meminfo dosyasini kullanir)
 
     #Bellek dosyasinin okunabilirligini kontrol icin
     if [[ ! -r "$bellek_dosyasi" ]]; then
