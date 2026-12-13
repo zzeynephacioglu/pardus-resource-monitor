@@ -8,6 +8,7 @@ CONFIG_FILE="$PROJECT_DIR/config.conf" #Ayar dosyasının yolu
 DISK_SCRIPT="$PROJECT_DIR/lib/disk.sh" #Disk kullanim hesaplama dosya yolu
 MEMORY_SCRIPT="$PROJECT_DIR/lib/memory.sh" #Ram kullanim hesaplama dosya yolu
 CPU_SCRIPT="$PROJECT_DIR/lib/cpu.sh" #CPU kullanim hesaplama dosya yolu
+PROCESS_SCRIPT="$PROJECT_DIR/lib/process.sh" #Surec kullanim hesaplama dosya yolu
 
 
 #Config dosyasini yukleme
@@ -62,6 +63,19 @@ cpu_modulu_yukle() {
 
   #shellcheck source=lib/cpu.sh
   source "$CPU_SCRIPT" || return 1
+
+  return 0
+}
+
+#Surec hesaplama fonksiyonunu yuklemek icin
+process_modulu_yukle() {
+  if [[ ! -r "$PROCESS_SCRIPT" ]]; then
+    echo "Hata: process.sh bulunamadı: $PROCESS_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/process.sh
+  source "$PROCESS_SCRIPT" || return 1
 
   return 0
 }
@@ -134,6 +148,7 @@ show_help() {
     echo " ./monitor.sh --test-disk   Disk Kullanımını Test Et"
     echo " ./monitor.sh --test-memory   RAM Kullanımını Test Et"
     echo " ./monitor.sh --test-cpu   CPU Kullanımını Test Et"
+    echo " ./monitor.sh --test-process   Süreç Kullanımını Test Et"
     echo ""
 }
 
@@ -219,6 +234,18 @@ main() {
       cpu_kullanim=$(cpu_kullanim_hesapla "${2:-/proc/stat}" "${3:-}") || return 1
 
       echo "CPU kullanımı: %$cpu_kullanim"
+      ;;
+
+    --test-process) #surec listelemeyi test etme
+      load_config || return 1
+      validate_config || return 1
+      process_modulu_yukle || return 1
+
+      echo "En çok CPU kullanan süreçler:"
+      cpu_surecleri_listele || return 1 #fonksiyonlar kendi ciktisini yazdirir
+      echo ""
+      echo "En çok RAM kullanan süreçler:"
+      ram_surecleri_listele || return 1
       ;;
 
     *) #gecersiz parametreleri yakalamak icin
