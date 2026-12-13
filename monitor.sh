@@ -9,6 +9,7 @@ DISK_SCRIPT="$PROJECT_DIR/lib/disk.sh" #Disk kullanim hesaplama dosya yolu
 MEMORY_SCRIPT="$PROJECT_DIR/lib/memory.sh" #Ram kullanim hesaplama dosya yolu
 CPU_SCRIPT="$PROJECT_DIR/lib/cpu.sh" #CPU kullanim hesaplama dosya yolu
 PROCESS_SCRIPT="$PROJECT_DIR/lib/process.sh" #Surec kullanim hesaplama dosya yolu
+PROCESS_CONTROL_SCRIPT="$PROJECT_DIR/lib/process_control.sh" #Surec kontrol fonksiyonlari
 
 
 #Config dosyasini yukleme
@@ -76,6 +77,18 @@ process_modulu_yukle() {
 
   #shellcheck source=lib/process.sh
   source "$PROCESS_SCRIPT" || return 1
+
+  return 0
+}
+
+process_control_modulu_yukle() {
+  if [[ ! -r "$PROCESS_CONTROL_SCRIPT" ]]; then
+    echo "Hata: process_control.sh bulunamadı: $PROCESS_CONTROL_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/process_control.sh
+  source "$PROCESS_CONTROL_SCRIPT" || return 1
 
   return 0
 }
@@ -149,6 +162,10 @@ show_help() {
     echo " ./monitor.sh --test-memory   RAM Kullanımını Test Et"
     echo " ./monitor.sh --test-cpu   CPU Kullanımını Test Et"
     echo " ./monitor.sh --test-process   Süreç Kullanımını Test Et"
+    echo " ./monitor.sh --kill PID   Süreci onay alarak sonlandır"
+    echo " ./monitor.sh --stop PID   Süreci duraklat"
+    echo " ./monitor.sh --continue PID   Duraklatılmış süreci devam ettir"
+    echo " ./monitor.sh --renice PID NICE   Süreç önceliğini değiştir (-20 ile 19 arası)"
     echo ""
 }
 
@@ -234,6 +251,49 @@ main() {
       cpu_kullanim=$(cpu_kullanim_hesapla "${2:-/proc/stat}" "${3:-}") || return 1
 
       echo "CPU kullanımı: %$cpu_kullanim"
+      ;;
+
+    --kill) #sureci onay alarak sonlandirma
+      load_config || return 1
+      validate_config || return 1
+      process_control_modulu_yukle || return 1
+
+      #PID verilmediyse once uyar
+      if [[ -z "${2:-}" ]]; then
+        echo "Hata: PID belirtilmedi. Kullanim: $0 --kill <PID>" >&2
+        return 1
+      fi
+
+      #Gecersiz, korumali veya olmayan PID icin onay sormadan hata ver
+      pid_dogrula "$2" || return 1 
+
+      if onay_al "PID $2 sonlandırılsın mı?"; then
+        surec_sonlandir "$2" || return 1
+      else 
+        echo "PID $2 sonlandırma işlemi iptal edildi."
+        return 0
+      fi
+      ;;
+
+    --stop) #Sureci duraklatma
+      load_config || return 1
+      validate_config || return 1
+      process_control_modulu_yukle || return 1
+      surec_duraklat "${2:-}" || return 1
+      ;;
+
+    --continue) #Sureci devam ettirme
+      load_config || return 1
+      validate_config || return 1
+      process_control_modulu_yukle || return 1
+      surec_devam_ettir "${2:-}" || return 1
+      ;;
+
+    --renice) #Surecin onceligini degistirme
+      load_config || return 1
+      validate_config || return 1
+      process_control_modulu_yukle || return 1
+      surec_oncelik_degistir "${2:-}" "${3:-}" || return 1
       ;;
 
     --test-process) #surec listelemeyi test etme

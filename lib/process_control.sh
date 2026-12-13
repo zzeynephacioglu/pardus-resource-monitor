@@ -84,7 +84,7 @@ surec_oncelik_degistir() {
     #Nice degerinin tam sayi olup olmadigini ve araligini kontrol etme
     pid_dogrula "$pid" || return 1
     if ! [[ "$nice_degeri" =~ ^-?[0-9]+$ ]] || ((nice_degeri < -20 || nice_degeri > 19)); then
-        echo "Hata: Nice değeri -20 ile 19 arasında tam sayı olamlıdır." >&2
+        echo "Hata: Nice değeri -20 ile 19 arasında tam sayı olmalıdır." >&2
         return 1
     fi
 
@@ -96,4 +96,18 @@ surec_oncelik_degistir() {
 
     echo "PID $pid onceligi $nice_degeri olarak basariyla degistirildi."
     return 0
+}
+
+#Kullaniciya evet/hayir sorusu sorar; e veya E ise basarili doner
+onay_al() {
+    local soru="${1:-Devam edilsin mi?}"
+    local cevap
+
+    read -r -p "$soru [e/H]: " cevap #Kullanicidan alinan cevabin buyuk kucuk harf duyarsiz eslestirilmesi
+
+    if [[ "$cevap" =~ ^[eE]$ ]]; then #e veya E girildiginde 0 (basarili) dondurur
+        return 0
+    fi
+
+    return 1
 }
