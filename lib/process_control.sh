@@ -75,3 +75,25 @@ surec_devam_ettir() {
         "için devam ettirme sinyali gönderildi." \
         "devam ettirilemedi."
 }
+
+#Surecin onceligini degistirme
+surec_oncelik_degistir() {
+    local pid="${1:-}"
+    local nice_degeri="${2:-}"
+
+    #Nice degerinin tam sayi olup olmadigini ve araligini kontrol etme
+    pid_dogrula "$pid" || return 1
+    if ! [[ "$nice_degeri" =~ ^-?[0-9]+$ ]] || ((nice_degeri < -20 || nice_degeri > 19)); then
+        echo "Hata: Nice değeri -20 ile 19 arasında tam sayı olamlıdır." >&2
+        return 1
+    fi
+
+    #Nice degerini degistirme
+    if ! renice -n "$nice_degeri" "-p" "$pid" > /dev/null 2>&1; then
+        echo "Hata: PID $pid onceligi $nice_degeri olarak degistirilemedi (Negatif değerler için root yetkisi gerekebilir)." >&2
+        return 1
+    fi
+
+    echo "PID $pid onceligi $nice_degeri olarak basariyla degistirildi."
+    return 0
+}
