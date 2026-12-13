@@ -10,6 +10,7 @@ MEMORY_SCRIPT="$PROJECT_DIR/lib/memory.sh" #Ram kullanim hesaplama dosya yolu
 CPU_SCRIPT="$PROJECT_DIR/lib/cpu.sh" #CPU kullanim hesaplama dosya yolu
 PROCESS_SCRIPT="$PROJECT_DIR/lib/process.sh" #Surec kullanim hesaplama dosya yolu
 PROCESS_CONTROL_SCRIPT="$PROJECT_DIR/lib/process_control.sh" #Surec kontrol fonksiyonlari
+ALERTS_SCRIPT="$PROJECT_DIR/lib/alerts.sh" #Uyari fonksiyonlari
 
 
 #Config dosyasini yukleme
@@ -93,6 +94,19 @@ process_control_modulu_yukle() {
   return 0
 }
 
+#Uyari modulunu yuklemek icin
+alerts_modulu_yukle() {
+  if [[ ! -r "$ALERTS_SCRIPT" ]]; then
+    echo "Hata: alerts.sh bulunamadı: $ALERTS_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/alerts.sh
+  source "$ALERTS_SCRIPT" || return 1
+
+  return 0
+}
+
 #Esik degerleri dogrulama
 validate_config() {
   local deger #yerel degisken okuma
@@ -166,6 +180,8 @@ show_help() {
     echo " ./monitor.sh --stop PID   Süreci duraklat"
     echo " ./monitor.sh --continue PID   Duraklatılmış süreci devam ettir"
     echo " ./monitor.sh --renice PID NICE   Süreç önceliğini değiştir (-20 ile 19 arası)"
+    echo " ./monitor.sh --test-alerts   Örnek değerlerle eşik sistemini test et"
+    echo " ./monitor.sh --test-status   Gerçek sistem kaynaklarını göster"
     echo ""
 }
 
@@ -296,6 +312,18 @@ main() {
       surec_oncelik_degistir "${2:-}" "${3:-}" || return 1
       ;;
 
+    --test-status) #Gercek zamanli sistem kaynak durumlarini test etme
+      load_config || return 1
+      validate_config || return 1
+
+      cpu_modulu_yukle || return 1
+      memory_modulu_yukle || return 1
+      disk_modulu_yukle || return 1
+      alerts_modulu_yukle || return 1
+
+      kaynaklari_kontrol_et
+      ;;
+
     --test-process) #surec listelemeyi test etme
       load_config || return 1
       validate_config || return 1
@@ -308,6 +336,16 @@ main() {
       ram_surecleri_listele || return 1
       ;;
 
+    --test-alerts) #Ornek degerlerle esik sistemini test etmek icin
+      load_config || return 1
+      validate_config || return 1
+      alerts_modulu_yukle || return 1
+
+      kaynak_durumu_goster CPU 82 "$CPU_UYARI" "$CPU_KRITIK" || return 1
+      kaynak_durumu_goster MEMORY 67 "$RAM_UYARI" "$RAM_KRITIK" || return 1
+      kaynak_durumu_goster DISK 95 "$DISK_UYARI" "$DISK_KRITIK" || return 1
+      ;;
+    
     *) #gecersiz parametreleri yakalamak icin
         echo "Hata: Gecersiz veya eksik parametre: $1" >&2
         show_help
