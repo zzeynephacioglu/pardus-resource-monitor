@@ -163,3 +163,42 @@ kaynak_olcumu_kaydet() {
 
     return 0
 }
+
+#Belirli araliklarla sistem kaynaklarini izleme
+kaynaklar_izleme_dongusu() {
+    local olcum_sayisi="${1:-0}" #0 ise sonsuza kadar izleme
+    local sayac=0
+
+    #olcum_sayisi 0-999999 arasında olmalıdır
+    if ! [[ "$olcum_sayisi" =~ ^(0|[1-9][0-9]{0,5})$ ]]; then
+      echo "HATA: Ölçüm sayısı geçerli bir tam sayı olmalıdır." >&2
+      return 1
+    fi
+
+    #izleme aralığı 1-999999 saniye arasında olmalıdır
+    if ! [[ "$IZLEME_ARALIK" =~ ^[1-9][0-9]{0,5}$ ]]; then
+      echo "HATA: İzleme aralığı geçerli bir tam sayı olmalıdır." >&2
+      return 1
+    fi
+
+    rapor_olustur || return 1
+
+    log_bilgi "Periyodik izleme başladı. Her ${IZLEME_ARALIK} saniyede bir ölçüm yapılacak." || return 1
+
+    #olcum_sayisi 0 ise sonsuza kadar, 0 dan büyükse o sayı kadar ölçüm yapar
+    while (( olcum_sayisi == 0 || sayac < olcum_sayisi )); do
+      echo "========================="
+      echo "Olcum Zamanı: $(date '+%Y-%m-%d %H:%M:%S')"
+
+    #kaynak_olcumu_kaydet fonksiyonunu kullanarak cpu, ram ve disk değerlerini ata
+      kaynak_olcumu_kaydet || break
+      ((sayac++))
+      if (( olcum_sayisi == 0 || sayac < olcum_sayisi )); then #sayac olcum_sayisina esit veya buyukse dongu biter
+        sleep "$IZLEME_ARALIK"
+      fi
+    done
+
+    log_bilgi "Periyodik izleme sonlandırıldı. Toplam $sayac ölçüm kaydedildi." || return 1
+
+    return 0
+}
