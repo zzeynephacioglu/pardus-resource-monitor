@@ -11,7 +11,7 @@ CPU_SCRIPT="$PROJECT_DIR/lib/cpu.sh" #CPU kullanim hesaplama dosya yolu
 PROCESS_SCRIPT="$PROJECT_DIR/lib/process.sh" #Surec kullanim hesaplama dosya yolu
 PROCESS_CONTROL_SCRIPT="$PROJECT_DIR/lib/process_control.sh" #Surec kontrol fonksiyonlari
 ALERTS_SCRIPT="$PROJECT_DIR/lib/alerts.sh" #Uyari fonksiyonlari
-
+LOG_SCRIPT="$PROJECT_DIR/lib/log.sh" #Log fonksiyonlari
 
 #Config dosyasini yukleme
 load_config() {
@@ -107,6 +107,19 @@ alerts_modulu_yukle() {
   return 0
 }
 
+#Log modulunu yuklemek icin
+log_modulu_yukle() {
+  if [[ ! -r "$LOG_SCRIPT" ]]; then
+    echo "Hata: log.sh bulunamadı: $LOG_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/log.sh
+  source "$LOG_SCRIPT" || return 1
+
+  return 0
+}
+
 #Esik degerleri dogrulama
 validate_config() {
   local deger #yerel degisken okuma
@@ -182,6 +195,7 @@ show_help() {
     echo " ./monitor.sh --renice PID NICE   Süreç önceliğini değiştir (-20 ile 19 arası)"
     echo " ./monitor.sh --test-alerts   Örnek değerlerle eşik sistemini test et"
     echo " ./monitor.sh --test-status   Gerçek sistem kaynaklarını göster"
+    echo " ./monitor.sh --log   Log dosyalarını listele"
     echo ""
 }
 
@@ -273,6 +287,7 @@ main() {
       load_config || return 1
       validate_config || return 1
       process_control_modulu_yukle || return 1
+      log_modulu_yukle || return 1
 
       #PID verilmediyse once uyar
       if [[ -z "${2:-}" ]]; then
@@ -284,9 +299,15 @@ main() {
       pid_dogrula "$2" || return 1 
 
       if onay_al "PID $2 sonlandırılsın mı?"; then
-        surec_sonlandir "$2" || return 1
+        if surec_sonlandir "$2"; then
+          log_bilgi "PID $2 sonlandırıldı."
+        else
+          log_hata "PID $2 sonlandırılamadı."
+          return 1
+        fi
       else 
         echo "PID $2 sonlandırma işlemi iptal edildi."
+        log_bilgi "PID $2 sonlandırma işlemi kullanıcı tarafından iptal edildi."
         return 0
       fi
       ;;
@@ -295,21 +316,46 @@ main() {
       load_config || return 1
       validate_config || return 1
       process_control_modulu_yukle || return 1
-      surec_duraklat "${2:-}" || return 1
+      log_modulu_yukle || return 1
+      if surec_duraklat "${2:-}"; then
+      log_bilgi "PID ${2:-} duraklatıldı."
+      else
+        log_hata "PID ${2:-} duraklatılamadı."
+        return 1
+      fi
       ;;
 
     --continue) #Sureci devam ettirme
       load_config || return 1
       validate_config || return 1
       process_control_modulu_yukle || return 1
-      surec_devam_ettir "${2:-}" || return 1
+      log_modulu_yukle || return 1
+      if surec_devam_ettir "${2:-}"; then
+        log_bilgi "PID ${2:-} devam ettirildi."
+      else
+        log_hata "PID ${2:-} devam ettirilemedi."
+        return 1
+      fi
       ;;
 
     --renice) #Surecin onceligini degistirme
       load_config || return 1
       validate_config || return 1
       process_control_modulu_yukle || return 1
-      surec_oncelik_degistir "${2:-}" "${3:-}" || return 1
+      log_modulu_yukle || return 1
+      if surec_oncelik_degistir "${2:-}" "${3:-}"; then
+        log_bilgi "PID ${2:-} önceliği ${3:-} olarak değiştirildi."
+      else
+        log_hata "PID ${2:-} önceliği ${3:-} olarak değiştirilemedi."
+        return 1
+      fi
+      ;;
+
+    --log) #Log dosyasini goruntuleme
+      load_config || return 1
+      validate_config || return 1
+      log_modulu_yukle || return 1
+      log_goruntule "${2:-20}" || return 1
       ;;
 
     --test-status) #Gercek zamanli sistem kaynak durumlarini test etme
