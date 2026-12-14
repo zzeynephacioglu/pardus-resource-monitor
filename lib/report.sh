@@ -168,6 +168,7 @@ kaynak_olcumu_kaydet() {
 kaynaklar_izleme_dongusu() {
     local olcum_sayisi="${1:-0}" #0 ise sonsuza kadar izleme
     local sayac=0
+    local hata_durumu=0
 
     #olcum_sayisi 0-999999 arasında olmalıdır
     if ! [[ "$olcum_sayisi" =~ ^(0|[1-9][0-9]{0,5})$ ]]; then
@@ -188,10 +189,13 @@ kaynaklar_izleme_dongusu() {
     #olcum_sayisi 0 ise sonsuza kadar, 0 dan büyükse o sayı kadar ölçüm yapar
     while (( olcum_sayisi == 0 || sayac < olcum_sayisi )); do
       echo "========================="
-      echo "Olcum Zamanı: $(date '+%Y-%m-%d %H:%M:%S')"
+      echo "Ölçüm Zamanı: $(date '+%Y-%m-%d %H:%M:%S')"
 
-    #kaynak_olcumu_kaydet fonksiyonunu kullanarak cpu, ram ve disk değerlerini ata
-      kaynak_olcumu_kaydet || break
+      #kaynak_olcumu_kaydet fonksiyonu ile cpu, ram ve disk değerlerini ata
+      if ! kaynak_olcumu_kaydet; then #kaynak_olcumu_kaydet hata dönerse
+        hata_durumu=1
+        break
+      fi
       ((sayac++))
       if (( olcum_sayisi == 0 || sayac < olcum_sayisi )); then #sayac olcum_sayisina esit veya buyukse dongu biter
         sleep "$IZLEME_ARALIK"
@@ -200,5 +204,5 @@ kaynaklar_izleme_dongusu() {
 
     log_bilgi "Periyodik izleme sonlandırıldı. Toplam $sayac ölçüm kaydedildi." || return 1
 
-    return 0
+    return "$hata_durumu"
 }

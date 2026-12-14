@@ -12,6 +12,8 @@ PROCESS_SCRIPT="$PROJECT_DIR/lib/process.sh" #Surec kullanim hesaplama dosya yol
 PROCESS_CONTROL_SCRIPT="$PROJECT_DIR/lib/process_control.sh" #Surec kontrol fonksiyonlari
 ALERTS_SCRIPT="$PROJECT_DIR/lib/alerts.sh" #Uyari fonksiyonlari
 LOG_SCRIPT="$PROJECT_DIR/lib/log.sh" #Log fonksiyonlari
+REPORT_SCRIPT="$PROJECT_DIR/lib/report.sh" #Rapor fonksiyonlari
+
 
 #Config dosyasini yukleme
 load_config() {
@@ -120,6 +122,36 @@ log_modulu_yukle() {
   return 0
 }
 
+#Rapor modulunu yuklemek icin
+report_modulu_yukle() {
+  if [[ ! -r "$REPORT_SCRIPT" ]]; then
+    echo "Hata: report.sh bulunamadı: $REPORT_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/report.sh
+  source "$REPORT_SCRIPT" || return 1
+
+  return 0
+}
+
+#Rapor sistemini hazirlama fonksiyonu
+rapor_sistemini_hazirla() {
+  log_modulu_yukle || return 1
+  log_dosya_hazirla > /dev/null || return 1
+
+  cpu_modulu_yukle || return 1
+  memory_modulu_yukle || return 1
+  disk_modulu_yukle || return 1
+  process_modulu_yukle || return 1
+  alerts_modulu_yukle || return 1
+  report_modulu_yukle || return 1
+
+  rapor_dizini_hazirla || return 1
+
+  return 0
+}
+
 #Esik degerleri dogrulama
 validate_config() {
   local deger #yerel degisken okuma
@@ -149,6 +181,12 @@ validate_config() {
     fi
   
   done #dongu kapatma
+
+  #Rapor sayisini kontrol et
+    if ! [[ "$RAPOR_MAX_ADET" =~ ^[1-9][0-9]{0,5}$ ]]; then
+      echo "HATA: Maksimum rapor sayısı pozitif tam sayı olmalıdır." >&2
+      return 1
+    fi
 
   #Uyari ve kritik esiklerini karsilastirma
   if (( 10#$CPU_UYARI >= 10#$CPU_KRITIK )) ||
@@ -196,6 +234,9 @@ show_help() {
     echo " ./monitor.sh --test-alerts   Örnek değerlerle eşik sistemini test et"
     echo " ./monitor.sh --test-status   Gerçek sistem kaynaklarını göster"
     echo " ./monitor.sh --log   Log dosyalarını listele"
+    echo " ./monitor.sh --test-report   Rapor sistemini test et"
+    echo " ./monitor.sh --report   Tek ölçümlük rapor oluştur"
+    echo " ./monitor.sh --monitor   Periyodik İzleme Modu"
     echo ""
 }
 
@@ -390,6 +431,33 @@ main() {
       kaynak_durumu_goster CPU 82 "$CPU_UYARI" "$CPU_KRITIK" || return 1
       kaynak_durumu_goster MEMORY 67 "$RAM_UYARI" "$RAM_KRITIK" || return 1
       kaynak_durumu_goster DISK 95 "$DISK_UYARI" "$DISK_KRITIK" || return 1
+      ;;
+
+    --test-report) #Ornek degerlerle rapor sistemini test etmek icin
+      load_config || return 1
+      validate_config || return 1
+      log_modulu_yukle || return 1
+      alerts_modulu_yukle || return 1
+      report_modulu_yukle || return 1
+      rapor_olustur || return 1
+
+      rapora_kaydet 25 60 35 || return 1
+      rapora_kaydet 82 65 35 || return 1
+      rapora_kaydet 95 80 92 || return 1
+      ;;
+
+    --report) #Tek olcum icin rapor hazirlama
+      load_config || return 1
+      validate_config || return 1
+      rapor_sistemini_hazirla || return 1
+      kaynaklar_izleme_dongusu 1 || return 1
+      ;;
+
+    --monitor) #Periyodik izleme icin
+      load_config || return 1
+      validate_config || return 1
+      rapor_sistemini_hazirla || return 1
+      kaynaklar_izleme_dongusu "${2:-0}" || return 1
       ;;
     
     *) #gecersiz parametreleri yakalamak icin
