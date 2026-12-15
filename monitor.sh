@@ -13,7 +13,7 @@ PROCESS_CONTROL_SCRIPT="$PROJECT_DIR/lib/process_control.sh" #Surec kontrol fonk
 ALERTS_SCRIPT="$PROJECT_DIR/lib/alerts.sh" #Uyari fonksiyonlari
 LOG_SCRIPT="$PROJECT_DIR/lib/log.sh" #Log fonksiyonlari
 REPORT_SCRIPT="$PROJECT_DIR/lib/report.sh" #Rapor fonksiyonlari
-
+CRON_SCRIPT="$PROJECT_DIR/lib/cron.sh" #Cron fonksiyonlari
 
 #Config dosyasini yukleme
 load_config() {
@@ -152,6 +152,20 @@ rapor_sistemini_hazirla() {
   return 0
 }
 
+#Cron modulunu yuklemek icin
+cron_modulu_yukle() {
+  if [[ ! -r "$CRON_SCRIPT" ]]; then
+    echo "Hata: cron.sh bulunamadı: $CRON_SCRIPT." >&2
+    return 1
+  fi
+
+  #shellcheck source=lib/cron.sh
+  source "$CRON_SCRIPT" || return 1
+
+  return 0
+}
+
+
 #Esik degerleri dogrulama
 validate_config() {
   local deger #yerel degisken okuma
@@ -237,6 +251,9 @@ show_help() {
     echo " ./monitor.sh --test-report   Rapor sistemini test et"
     echo " ./monitor.sh --report   Tek ölçümlük rapor oluştur"
     echo " ./monitor.sh --monitor   Periyodik İzleme Modu"
+    echo " ./monitor.sh --cron-add   Rapor görevini crontab'a ekle"
+    echo " ./monitor.sh --cron-remove   Rapor görevini crontab'dan kaldır"
+    echo " ./monitor.sh --cron-status   Cron görevinin durumunu göster"
     echo ""
 }
 
@@ -458,6 +475,29 @@ main() {
       validate_config || return 1
       rapor_sistemini_hazirla || return 1
       kaynaklar_izleme_dongusu "${2:-0}" || return 1
+      ;;
+
+    --cron-add) #Rapor gorevini crontab'e ekleme
+      load_config || return 1
+      validate_config || return 1
+      log_modulu_yukle || return 1
+      cron_modulu_yukle || return 1
+      cron_ekle || return 1
+      ;;
+
+    --cron-remove) #Rapor gorevini crontab'dan kaldirmak icin
+      load_config || return 1
+      validate_config || return 1
+      log_modulu_yukle || return 1
+      cron_modulu_yukle || return 1
+      cron_kaldir || return 1
+      ;;
+
+    --cron-status) #Cron gorevinin durumunu gosterme
+      load_config || return 1
+      validate_config || return 1
+      cron_modulu_yukle || return 1
+      cron_durum_goster || return 1
       ;;
     
     *) #gecersiz parametreleri yakalamak icin
