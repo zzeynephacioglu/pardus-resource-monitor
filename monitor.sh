@@ -14,6 +14,7 @@ ALERTS_SCRIPT="$PROJECT_DIR/lib/alerts.sh" #Uyari fonksiyonlari
 LOG_SCRIPT="$PROJECT_DIR/lib/log.sh" #Log fonksiyonlari
 REPORT_SCRIPT="$PROJECT_DIR/lib/report.sh" #Rapor fonksiyonlari
 CRON_SCRIPT="$PROJECT_DIR/lib/cron.sh" #Cron fonksiyonlari
+CLI_SCRIPT="$PROJECT_DIR/interfaces/cli.sh" #CLI arayuz fonksiyonlari
 
 #Config dosyasini yukleme
 load_config() {
@@ -269,7 +270,15 @@ run_tui() {
 
 #Komut satiri fonksiyonu
 run_cli() {
-    echo "CLI modu seçildi. Komut satiri modu başlatılıyor..."
+    if [[ ! -r "$CLI_SCRIPT" ]]; then
+      echo "Hata: cli.sh bulunamadı: $CLI_SCRIPT." >&2
+      return 1
+    fi
+
+    #shellcheck source=interfaces/cli.sh
+    source "$CLI_SCRIPT" || return 1
+
+    cli_baslat "$@"
 }
 
 #Config ayarlarini gosterme
@@ -294,8 +303,9 @@ main() {
       run_tui
       ;;
     
-    --cli) #komut satir kipi secme
-      run_cli
+    --cli) #komut satir kipi secme (--cli sonrasindaki alt komutlari aktar)
+      shift
+      run_cli "$@" || return 1
       ;;
 
     --help|-h|"") #yardım menusunu cagırma
