@@ -15,6 +15,7 @@ LOG_SCRIPT="$PROJECT_DIR/lib/log.sh" #Log fonksiyonlari
 REPORT_SCRIPT="$PROJECT_DIR/lib/report.sh" #Rapor fonksiyonlari
 CRON_SCRIPT="$PROJECT_DIR/lib/cron.sh" #Cron fonksiyonlari
 CLI_SCRIPT="$PROJECT_DIR/interfaces/cli.sh" #CLI arayuz fonksiyonlari
+TUI_SCRIPT="$PROJECT_DIR/interfaces/tui.sh" #TUI arayuz fonksiyonlari
 
 #Config dosyasini yukleme
 load_config() {
@@ -265,8 +266,16 @@ run_gui() {
 
 #Terminal arayuz fonksiyonu
 run_tui() {
-    echo "TUI modu seçildi. Terminal arayüzü başlatılıyor..."
-} 
+    if [[ ! -r "$TUI_SCRIPT" ]]; then
+      echo "Hata: tui.sh bulunamadı: $TUI_SCRIPT." >&2
+      return 1
+    fi
+
+    #shellcheck source=interfaces/tui.sh
+    source "$TUI_SCRIPT" || return 1
+
+    tui_baslat
+}
 
 #Komut satiri fonksiyonu
 run_cli() {
@@ -300,7 +309,7 @@ main() {
       ;; #seçenegin bittigini belirtir
 
     --tui) #terminal arayuz secme
-      run_tui
+      run_tui || return 1
       ;;
     
     --cli) #komut satir kipi secme (--cli sonrasindaki alt komutlari aktar)
