@@ -16,6 +16,7 @@ REPORT_SCRIPT="$PROJECT_DIR/lib/report.sh" #Rapor fonksiyonlari
 CRON_SCRIPT="$PROJECT_DIR/lib/cron.sh" #Cron fonksiyonlari
 CLI_SCRIPT="$PROJECT_DIR/interfaces/cli.sh" #CLI arayuz fonksiyonlari
 TUI_SCRIPT="$PROJECT_DIR/interfaces/tui.sh" #TUI arayuz fonksiyonlari
+GUI_SCRIPT="$PROJECT_DIR/interfaces/gui.sh" #GUI arayuz fonksiyonlari
 
 #Config dosyasini yukleme
 load_config() {
@@ -261,7 +262,15 @@ show_help() {
 
 #Grafik arayuz fonksiyonu
 run_gui() {
-    echo "GUI modu seçildi. Grafik arayüz başlatılıyor..."
+    if [[ ! -r "$GUI_SCRIPT" ]]; then
+      echo "Hata: gui.sh bulunamadı: $GUI_SCRIPT." >&2
+      return 1
+    fi
+
+    #shellcheck source=interfaces/gui.sh
+    source "$GUI_SCRIPT" || return 1
+
+    gui_baslat
 }
 
 #Terminal arayuz fonksiyonu
@@ -305,8 +314,8 @@ show_config() {
 main() {
   case "${1:-}" in
     --gui) #grafik arayuz secme
-      run_gui
-      ;; #seçenegin bittigini belirtir
+      run_gui || return 1
+      ;; 
 
     --tui) #terminal arayuz secme
       run_tui || return 1
