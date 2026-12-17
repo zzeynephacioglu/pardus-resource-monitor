@@ -29,7 +29,7 @@ eski_raporlari_temizle() {
     local silinecek_sayi
     local i
 
-    if ! [[ "$max_adet" =~ ^[1-9][0-9]{0,4}$ ]]; then #RAPOR_MAX_ADET geçerli bir pozitif tam sayı olmalıdır.
+    if ! [[ "$max_adet" =~ ^[1-9][0-9]{0,5}$ ]]; then #RAPOR_MAX_ADET geçerli bir pozitif tam sayı olmalıdır.
         echo "Hata: RAPOR_MAX_ADET geçerli bir pozitif tam sayı olmalıdır." >&2
         return 1
     fi
@@ -198,7 +198,7 @@ kaynaklar_izleme_dongusu() {
       fi
       ((sayac++))
       if (( olcum_sayisi == 0 || sayac < olcum_sayisi )); then #sayac olcum_sayisina esit veya buyukse dongu biter
-        sleep "$IZLEME_ARALIK"
+        sleep "$IZLEME_ARALIK" || return 1
       fi
     done
 

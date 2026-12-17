@@ -146,7 +146,6 @@ rapor_sistemini_hazirla() {
   cpu_modulu_yukle || return 1
   memory_modulu_yukle || return 1
   disk_modulu_yukle || return 1
-  process_modulu_yukle || return 1
   alerts_modulu_yukle || return 1
   report_modulu_yukle || return 1
 
@@ -240,18 +239,11 @@ show_help() {
     echo " ./monitor.sh --cli   Komut Satırı Modu"
     echo " ./monitor.sh --help, -h   Yardım Menüsünü Göster"
     echo " ./monitor.sh --config   Mevcut Ayarları Göster"
-    echo " ./monitor.sh --test-disk   Disk Kullanımını Test Et"
-    echo " ./monitor.sh --test-memory   RAM Kullanımını Test Et"
-    echo " ./monitor.sh --test-cpu   CPU Kullanımını Test Et"
-    echo " ./monitor.sh --test-process   Süreç Kullanımını Test Et"
     echo " ./monitor.sh --kill PID   Süreci onay alarak sonlandır"
     echo " ./monitor.sh --stop PID   Süreci duraklat"
     echo " ./monitor.sh --continue PID   Duraklatılmış süreci devam ettir"
     echo " ./monitor.sh --renice PID NICE   Süreç önceliğini değiştir (-20 ile 19 arası)"
-    echo " ./monitor.sh --test-alerts   Örnek değerlerle eşik sistemini test et"
-    echo " ./monitor.sh --test-status   Gerçek sistem kaynaklarını göster"
     echo " ./monitor.sh --log   Log dosyalarını listele"
-    echo " ./monitor.sh --test-report   Rapor sistemini test et"
     echo " ./monitor.sh --report   Tek ölçümlük rapor oluştur"
     echo " ./monitor.sh --monitor   Periyodik İzleme Modu"
     echo " ./monitor.sh --cron-add   Rapor görevini crontab'a ekle"
@@ -330,204 +322,10 @@ main() {
       show_help
       ;;
 
-    --config) #ayarlari yukler, dogrular ve gosterir
-      load_config || return 1
-      validate_config || return 1
-      show_config
+    --config|--kill|--stop|--continue|--renice|--report|--monitor|--log|--cron-add|--cron-remove|--cron-status)
+      run_cli "${1#--}" "${@:2}" || return 1
       ;;
-
-    --test-disk) #disk kullanimini test etme
-      load_config || return 1
-      validate_config || return 1
-      disk_modulu_yukle || return 1
-
-      local disk_kullanim
-      disk_kullanim=$(disk_kullanim_hesapla) || return 1
-
-      echo "Disk kullanımı: %$disk_kullanim"
-      ;;
-
-    --test-memory) #ram kullanimini test etme
-      load_config || return 1
-      validate_config || return 1
-      memory_modulu_yukle || return 1
-
-      local ram_kullanim
-      ram_kullanim=$(ram_kullanim_hesapla "${2:-/proc/meminfo}") || return 1 #terminalden verilen ikinci paremetreyi alir
-
-      echo "RAM kullanımı: %$ram_kullanim"
-      ;;
-
-    --test-cpu) #cpu kullanimini test etme (parametre yoksa /proc/stat, iki dosya verilirse onlar kullanilir) 
-      load_config || return 1
-      validate_config || return 1
-      cpu_modulu_yukle || return 1
-
-      local cpu_kullanim
-      cpu_kullanim=$(cpu_kullanim_hesapla "${2:-/proc/stat}" "${3:-}") || return 1
-
-      echo "CPU kullanımı: %$cpu_kullanim"
-      ;;
-
-    --kill) #sureci onay alarak sonlandirma
-      load_config || return 1
-      validate_config || return 1
-      process_control_modulu_yukle || return 1
-      log_modulu_yukle || return 1
-
-      #PID verilmediyse once uyar
-      if [[ -z "${2:-}" ]]; then
-        echo "Hata: PID belirtilmedi. Kullanim: $0 --kill <PID>" >&2
-        return 1
-      fi
-
-      #Gecersiz, korumali veya olmayan PID icin onay sormadan hata ver
-      pid_dogrula "$2" || return 1 
-
-      if onay_al "PID $2 sonlandırılsın mı?"; then
-        if surec_sonlandir "$2"; then
-          log_bilgi "PID $2 sonlandırıldı."
-        else
-          log_hata "PID $2 sonlandırılamadı."
-          return 1
-        fi
-      else 
-        echo "PID $2 sonlandırma işlemi iptal edildi."
-        log_bilgi "PID $2 sonlandırma işlemi kullanıcı tarafından iptal edildi."
-        return 0
-      fi
-      ;;
-
-    --stop) #Sureci duraklatma
-      load_config || return 1
-      validate_config || return 1
-      process_control_modulu_yukle || return 1
-      log_modulu_yukle || return 1
-      if surec_duraklat "${2:-}"; then
-      log_bilgi "PID ${2:-} duraklatıldı."
-      else
-        log_hata "PID ${2:-} duraklatılamadı."
-        return 1
-      fi
-      ;;
-
-    --continue) #Sureci devam ettirme
-      load_config || return 1
-      validate_config || return 1
-      process_control_modulu_yukle || return 1
-      log_modulu_yukle || return 1
-      if surec_devam_ettir "${2:-}"; then
-        log_bilgi "PID ${2:-} devam ettirildi."
-      else
-        log_hata "PID ${2:-} devam ettirilemedi."
-        return 1
-      fi
-      ;;
-
-    --renice) #Surecin onceligini degistirme
-      load_config || return 1
-      validate_config || return 1
-      process_control_modulu_yukle || return 1
-      log_modulu_yukle || return 1
-      if surec_oncelik_degistir "${2:-}" "${3:-}"; then
-        log_bilgi "PID ${2:-} önceliği ${3:-} olarak değiştirildi."
-      else
-        log_hata "PID ${2:-} önceliği ${3:-} olarak değiştirilemedi."
-        return 1
-      fi
-      ;;
-
-    --log) #Log dosyasini goruntuleme
-      load_config || return 1
-      validate_config || return 1
-      log_modulu_yukle || return 1
-      log_goruntule "${2:-20}" || return 1
-      ;;
-
-    --test-status) #Gercek zamanli sistem kaynak durumlarini test etme
-      load_config || return 1
-      validate_config || return 1
-
-      cpu_modulu_yukle || return 1
-      memory_modulu_yukle || return 1
-      disk_modulu_yukle || return 1
-      alerts_modulu_yukle || return 1
-
-      kaynaklari_kontrol_et
-      ;;
-
-    --test-process) #surec listelemeyi test etme
-      load_config || return 1
-      validate_config || return 1
-      process_modulu_yukle || return 1
-
-      echo "En çok CPU kullanan süreçler:"
-      cpu_surecleri_listele || return 1 #fonksiyonlar kendi ciktisini yazdirir
-      echo ""
-      echo "En çok RAM kullanan süreçler:"
-      ram_surecleri_listele || return 1
-      ;;
-
-    --test-alerts) #Ornek degerlerle esik sistemini test etmek icin
-      load_config || return 1
-      validate_config || return 1
-      alerts_modulu_yukle || return 1
-
-      kaynak_durumu_goster CPU 82 "$CPU_UYARI" "$CPU_KRITIK" || return 1
-      kaynak_durumu_goster MEMORY 67 "$RAM_UYARI" "$RAM_KRITIK" || return 1
-      kaynak_durumu_goster DISK 95 "$DISK_UYARI" "$DISK_KRITIK" || return 1
-      ;;
-
-    --test-report) #Ornek degerlerle rapor sistemini test etmek icin
-      load_config || return 1
-      validate_config || return 1
-      log_modulu_yukle || return 1
-      alerts_modulu_yukle || return 1
-      report_modulu_yukle || return 1
-      rapor_olustur || return 1
-
-      rapora_kaydet 25 60 35 || return 1
-      rapora_kaydet 82 65 35 || return 1
-      rapora_kaydet 95 80 92 || return 1
-      ;;
-
-    --report) #Tek olcum icin rapor hazirlama
-      load_config || return 1
-      validate_config || return 1
-      rapor_sistemini_hazirla || return 1
-      kaynaklar_izleme_dongusu 1 || return 1
-      ;;
-
-    --monitor) #Periyodik izleme icin
-      load_config || return 1
-      validate_config || return 1
-      rapor_sistemini_hazirla || return 1
-      kaynaklar_izleme_dongusu "${2:-0}" || return 1
-      ;;
-
-    --cron-add) #Rapor gorevini crontab'e ekleme
-      load_config || return 1
-      validate_config || return 1
-      log_modulu_yukle || return 1
-      cron_modulu_yukle || return 1
-      cron_ekle || return 1
-      ;;
-
-    --cron-remove) #Rapor gorevini crontab'dan kaldirmak icin
-      load_config || return 1
-      validate_config || return 1
-      log_modulu_yukle || return 1
-      cron_modulu_yukle || return 1
-      cron_kaldir || return 1
-      ;;
-
-    --cron-status) #Cron gorevinin durumunu gosterme
-      load_config || return 1
-      validate_config || return 1
-      cron_modulu_yukle || return 1
-      cron_durum_goster || return 1
-      ;;
-    
+ 
     *) #gecersiz parametreleri yakalamak icin
         echo "Hata: Gecersiz veya eksik parametre: $1" >&2
         show_help

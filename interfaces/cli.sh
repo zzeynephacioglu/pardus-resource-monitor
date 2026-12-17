@@ -25,7 +25,7 @@ cli_yardim_goster() {
     echo "RAPORLAMA VE LOG:"
     echo "  report          Tek seferlik CSV rapor oluştur"
     echo "  monitor [N]     Periyodik izleme (N=0 sonsuz)"
-    echo "  logs [N]        Son N log kaydını göster (varsayılan 20)"
+    echo "  log [N]         Son N log kaydını göster (varsayılan 20)"
     echo ""
     echo "CRON YONETIMI:"
     echo "  cron-add        Cron görevi ekle"
@@ -228,9 +228,9 @@ cli_baslat() {
             kaynaklar_izleme_dongusu "${1:-0}" || return 1
             ;;
 
-        logs) # Loglari gosterir
+        log) # Loglari gosterir
             if (( $# > 1 )); then
-                echo "Kullanım: ./monitor.sh --cli logs [satır sayısı]" >&2
+                echo "Kullanım: ./monitor.sh --cli log [satır sayısı]" >&2
                 return 1
             fi
 
