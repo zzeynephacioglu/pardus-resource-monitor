@@ -1,8 +1,8 @@
 #!/bin/bash
 
 #GUI pencere boyutlari
-GUI_GENISLIK=650
-GUI_YUKSEKLIK=450
+GUI_GENISLIK=800
+GUI_YUKSEKLIK=600
 
 #Zenity kurulu olup olmadigini kontrol eder
 gui_bagimlilik_kontrol () {
@@ -24,21 +24,21 @@ gui_mesaj_goster() {
     local baslik="${1:-Bilgi}"
     local icerik="${2:-}"
 
-    zenity --info --title="$baslik" --text="$icerik" --no-markup --width=500
+    zenity --info --title="$baslik" --text="$icerik" --no-markup --width=600
 }
 
 #Hata pencerisini gosterir
 gui_hata_goster() {
     local mesaj="${1:-Bilinmeyen hata}"
 
-    zenity --error --title="HATA" --text="$mesaj" --no-markup --width=500
+    zenity --error --title="HATA" --text="$mesaj" --no-markup --width=600
 }
 
 #Uyari penceresi gosterir
 gui_uyari_goster() {
     local mesaj="${1:-Uyarı}"
 
-    zenity --warning --title="Uyarı" --text="$mesaj" --no-markup --width=500
+    zenity --warning --title="Uyarı" --text="$mesaj" --no-markup --width=600
 }
 
 # Kullanicidan metin/sayi girisi alir; iptal edilirse 1 doner
@@ -47,7 +47,7 @@ gui_girdi_al() {
     local mesaj="${2:-Değer giriniz:}"
     local varsayilan="${3:-}"
 
-    zenity --entry --title="$baslik" --text="$mesaj" --entry-text="$varsayilan" --width=500
+    zenity --entry --title="$baslik" --text="$mesaj" --entry-text="$varsayilan" --width=600
 }
 
 # Kullanicidan islem onayi alir
@@ -55,7 +55,7 @@ gui_onay_al() {
     local baslik="${1:-Onay}"
     local mesaj="${2:-Devam edilsin mi?}"
 
-    zenity --question --title="$baslik" --text="$mesaj" --no-markup --ok-label="Evet" --cancel-label="Hayır" --default-cancel --width=500
+    zenity --question --title="$baslik" --text="$mesaj" --no-markup --ok-label="Evet" --cancel-label="Hayır" --default-cancel --width=600
 }
 
 #Uzun metinleri kaydirilabilir pencerede gosterir
@@ -63,7 +63,7 @@ gui_metin_goster() {
     local baslik="${1:-Bilgi}"
     local icerik="${2:-}"
 
-    printf '%s\n' "$icerik" | zenity --text-info --title="$baslik" --font="Monospace 10" --width="$GUI_GENISLIK" --height="$GUI_YUKSEKLIK"
+    printf '%s\n' "$icerik" | zenity --text-info --title="$baslik" --font="Monospace 12" --width="$GUI_GENISLIK" --height="$GUI_YUKSEKLIK"
 }
 
 #Verilen fonksiyonu calistirir ve sonucunu gosterir
@@ -208,8 +208,8 @@ gui_surec_yonetimi() {
             --text="Yapmak istediğiniz işlemi seçiniz:" \
             --column="No" \
             --column="İşlem" \
-            --width=550 \
-            --height=350 \
+            --width=650 \
+            --height=420 \
             "1" "Süreci Sonlandır" \
             "2" "Süreci Duraklat" \
             "3" "Süreci Devam Ettir" \
@@ -265,8 +265,8 @@ gui_cron_yonetimi() {
             --text="Mevcut zamanlama: $CRON_ZAMANLAMA" \
             --column="No" \
             --column="İşlem" \
-            --width=550 \
-            --height=300 \
+            --width=650 \
+            --height=400 \
             "1" "Cron Görevi Durumunu Göster" \
             "2" "Rapor Görevini Ekle" \
             "3" "Rapor Görevini Kaldır" \

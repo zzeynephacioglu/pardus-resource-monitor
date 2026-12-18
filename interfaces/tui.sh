@@ -14,12 +14,19 @@ tui_bagimlilik_kontrol() {
     return 0
 }
 
-# Uzun metinleri whiptail msgbox icinde kaydirilabilir sekilde gosterir
+# Metin uzunsa kaydirilabilir (scrolltext), kisa ise normal msgbox gosterir
 tui_mesaj_goster() {
     local baslik="${1:-Bilgi}"
     local icerik="${2:-}"
+    local satir_sayisi
 
-    whiptail --title "$baslik" --scrolltext --msgbox "$icerik" "$TUI_YUKSEKLIK" "$TUI_GENISLIK"
+    #Metin uzunsa kaydirilabilir (scrolltext), kisa ise normal msgbox gosterir
+    satir_sayisi=$(printf '%s\n' "$icerik" | wc -l)
+    if (( satir_sayisi > 8 )); then
+        whiptail --title "$baslik" --scrolltext --msgbox "$icerik" "$TUI_YUKSEKLIK" "$TUI_GENISLIK"
+    else
+        whiptail --title "$baslik" --msgbox "$icerik" 14 68
+    fi
 }
 
 #Hata pencerisini gosterir

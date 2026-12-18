@@ -46,9 +46,13 @@ cli_parametre_kontrol() {
     local mevcut="$2"
     local kullanim="$3"
 
-    # Eksik veya fazla parametre varsa hata döner
-    if (( mevcut != beklenen )); then
-        echo "Hata: '$kullanim' komutu $beklenen parametre gerektirir." >&2
+    # Eksik veya fazla parametre varsa ayri anlasilir mesaj doner
+    if (( mevcut < beklenen )); then
+        echo "Hata: '$kullanim' komutu için eksik parametre ($beklenen parametre gerekir, $mevcut verildi)." >&2
+        echo "Kullanım: ./monitor.sh --cli $kullanim" >&2
+        return 1
+    elif (( mevcut > beklenen )); then
+        echo "Hata: '$kullanim' komutu için fazla parametre ($beklenen parametre gerekir, $mevcut verildi)." >&2
         echo "Kullanım: ./monitor.sh --cli $kullanim" >&2
         return 1
     fi
@@ -221,6 +225,7 @@ cli_baslat() {
 
         monitor) # Olcum yapar
             if (( $# > 1 )); then
+                echo "Hata: 'monitor' komutu en fazla 1 parametre alır ($# verildi)." >&2
                 echo "Kullanım: ./monitor.sh --cli monitor [ölçüm sayısı]" >&2
                 return 1
             fi
@@ -230,6 +235,7 @@ cli_baslat() {
 
         log) # Loglari gosterir
             if (( $# > 1 )); then
+                echo "Hata: 'log' komutu en fazla 1 parametre alır ($# verildi)." >&2
                 echo "Kullanım: ./monitor.sh --cli log [satır sayısı]" >&2
                 return 1
             fi
