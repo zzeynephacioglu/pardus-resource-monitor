@@ -53,7 +53,7 @@ cron_kayitlari_oku() {
     local durum
 
     #crontab -l komutunu calistir ve hata cikti vs varsa yakala
-    cikti=$(crontab -l 2>&1)
+    cikti=$(LC_ALL=C crontab -l 2>&1)
     durum=$?
 
     #Crontab komutunun donus degeri 0 ise yani hata yoksa ciktiyi yazdir ve 0 don
@@ -150,18 +150,27 @@ cron_kaldir() {
 #Cron gorevinin durumunu gosterir
 cron_durum_goster() {
     local mevcut
+    local zamanlama
 
     cron_kontrol_et || return 1
+    mevcut=$(cron_kayitlari_oku) || return 1
 
-    mevcut=$(cron_kayitlari_oku) || return 1 #Mevcut cron kayitlarini oku
-
-    #Kullanicinin crontab'i yoksa veya zaten araca ait cron kaydi varsa, islem yapmadan geri don
+    #Kullanicinin crontab'inda araca ait cron kaydi var mi diye kontrol eder.
     if printf '%s\n' "$mevcut" | grep -qF "$CRON_ETIKET"; then
-        echo "Cron görevi aktif:"
-        printf '%s\n' "$mevcut" | grep -F "$CRON_ETIKET"
+
+        #Araca ait cron kaydinin zamanlamasini alir
+        zamanlama=$(printf '%s\n' "$mevcut" |
+            grep -F "$CRON_ETIKET" |
+            awk '{print $1, $2, $3, $4, $5}') || return 1
+
+        echo "Cron görevi aktif."
+        echo "Zamanlama: $zamanlama"
+        echo "İşlem: Otomatik CSV rapor oluşturma"
+        echo "Log dosyası: $LOG_DIZIN/cron.log"
+
     else
         echo "Cron görevi aktif değil."
     fi
 
     return 0
-}
+} 
