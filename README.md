@@ -8,9 +8,9 @@ Araç; CPU, RAM ve disk kullanımını ölçer, belirlenen uyarı/kritik eşikle
 
 ## Tanıtım Videosu
 
-> Kurulumu ve üç çalışma kipinin (CLI, TUI, GUI) kullanımını gösteren sesli anlatımlı tanıtım videosu:
+> Kurulumu ve üç çalışma kipinin (CLI, TUI, GUI) kullanımını gösteren sesli anlatımlı proje tanıtım videosu:
 >
-> **YouTube Video Bağlantısı:**
+> **YouTube Video Bağlantısı:** https://youtu.be/ElJXO1IMRCc
 
 ---
 
@@ -51,6 +51,8 @@ pardus-resource-monitor/
 ├── reports/                  # Üretilen CSV rapor dosyaları
 └── screenshots/              # Kullanım kılavuzu ekran görüntüleri
 ```
+
+> **Not:** Güvenlik ve gizlilik nedeniyle çalışma zamanında üretilen log (`logs/*.log`) ve CSV rapor (`reports/*.csv`) dosyaları `.gitignore` ile hariç tutularak GitHub deposuna yüklenmemiştir. Depoda yalnızca `logs/` ve `reports/` klasör yapıları (`.gitkeep` ile) korunur; ilgili dosyalar araç çalıştırıldığında otomatik olarak oluşturulur.
 
 ---
 
@@ -126,7 +128,7 @@ CRON_ZAMANLAMA="*/5 * * * *"
 
 Masaüstü ortamında açılan pencereden kaynak durumu, CPU/RAM süreçleri, süreç yönetimi (sonlandırma, duraklatma, devam ettirme, öncelik değiştirme), tek seferlik CSV rapor, log görüntüleme ve cron yönetimi yapılabilir.
 
-> ![GUI Arayüzü](screenshots/gui.png)
+> ![GUI Arayüzü](screenshots/gui.jpeg)
 
 ### 2. Terminal Arayüzü (TUI - Whiptail)
 
@@ -136,11 +138,11 @@ Masaüstü ortamında açılan pencereden kaynak durumu, CPU/RAM süreçleri, s�
 
 SSH veya terminal ortamında `whiptail` menüleriyle tüm işlemlere ulaşılabilir. Kısa bilgilendirmeler kompakt pencerede, uzun süreç ve log listeleri kaydırılabilir (`--scrolltext`) pencerede açılır.
 
-> ![TUI Arayüzü](screenshots/tui.png)
+> ![TUI Arayüzü](screenshots/tui.jpeg)
 
 ### 3. Komut Satırı Kipi (CLI)
 
-Pencere açmadan doğrudan parametrelerle çalışır:
+Hiçbir grafik veya terminal penceresi açmadan doğrudan parametrelerle çalışır; bu sayede hem terminalden hızlıca hem de `cron` ile zamanlanarak otomatik çalıştırılabilir. Tüm işlevler `./monitor.sh --cli <komut>` biçimiyle çağrılabildiği gibi sık kullanılan işlemler için doğrudan kısayol parametreleri (`--report`, `--kill`, `--cron-add` vb.) de kullanılabilir:
 
 ```bash
 # Kaynak izleme ve süreç listeleme
@@ -183,16 +185,18 @@ Aşağıdaki tabloda proje şartnamesinin 4. bölümünde istenen tüm zorunlu �
 
 |  No | Özellik            | Açıklama                                                                                      | Dosya                                                                                                                                                        | Satır                                                                                                              |
 | --: | ------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-|   1 | Üç çalışma kipi    | `--gui` (`zenity`), `--tui` (`whiptail`) ve `--cli` komut satırı kipi seçimi                  | [monitor.sh](monitor.sh), [interfaces/gui.sh](interfaces/gui.sh), [interfaces/tui.sh](interfaces/tui.sh), [interfaces/cli.sh](interfaces/cli.sh)             | `monitor.sh:306–320`                                                                                               |
-|   2 | Cron ile zamanlama | Rapor üreten `--report` işlevini `crontab`'a ekleme ve kaldırma (`cron_ekle`, `cron_kaldir`)  | [lib/cron.sh](lib/cron.sh), [monitor.sh](monitor.sh)                                                                                                         | `lib/cron.sh:75–147`, `monitor.sh:325–327`                                                                         |
+|   1 | Üç çalışma kipi    | `--gui` (`zenity`), `--tui` (`whiptail`) ve `--cli` komut satırı kipi seçimi                  | [monitor.sh](monitor.sh), [interfaces/gui.sh](interfaces/gui.sh), [interfaces/tui.sh](interfaces/tui.sh), [interfaces/cli.sh](interfaces/cli.sh)             | `monitor.sh:308–320`, `interfaces/gui.sh:299–337`, `interfaces/tui.sh:290–325`, `interfaces/cli.sh:120–286`        |
+|   2 | Cron ile zamanlama | Rapor üreten `--report` işlevini `crontab`'a ekleme ve kaldırma (`cron_ekle`, `cron_kaldir`)  | [lib/cron.sh](lib/cron.sh), [monitor.sh](monitor.sh)                                                                                                         | `lib/cron.sh:75–148`, `monitor.sh:325–327`                                                                         |
 |   3 | Günlük (log) tutma | İşlemlerin ve hataların tarih damgasıyla `>>` ve `2>>` kullanılarak dosyaya yazılması         | [lib/log.sh](lib/log.sh)                                                                                                                                     | `lib/log.sh:60–74`                                                                                                 |
 |   4 | Fonksiyonlar       | Kodun modüler fonksiyonlara bölünmesi (en az 3 fonksiyon; projede 40+ fonksiyon)              | [monitor.sh](monitor.sh), [lib/cpu.sh](lib/cpu.sh), [lib/process.sh](lib/process.sh)                                                                         | `monitor.sh:22–293`                                                                                                |
-|   5 | Koşul ve döngüler  | `if`, `case`, `for` ve `while` yapılarının kullanılması                                       | [monitor.sh](monitor.sh), [lib/report.sh](lib/report.sh)                                                                                                     | `if`: `monitor.sh:23`, `case`: `monitor.sh:307–335`, `for`: `monitor.sh:185–200`, `while`: `lib/report.sh:190–202` |
+|   5 | Koşul ve döngüler  | `if`, `case`, `for` ve `while` yapılarının kullanılması                                       | [monitor.sh](monitor.sh), [lib/report.sh](lib/report.sh)                                                                                                     | `if`: `monitor.sh:23`, `case`: `monitor.sh:307–335`, `for`: `monitor.sh:185–200`, `while`: `lib/report.sh:190–203` |
 |   6 | Dizi               | Bash dizilerinin (`local -a`) kullanılması                                                    | [monitor.sh](monitor.sh), [lib/cpu.sh](lib/cpu.sh), [lib/report.sh](lib/report.sh)                                                                           | `monitor.sh:176–183`, `lib/cpu.sh:7`, `lib/report.sh:26`                                                           |
 |   7 | Pipe zinciri       | En az üç komuttan oluşan pipe zinciri (`ps \| sort \| awk` ve `printf \| grep \| awk`)        | [lib/process.sh](lib/process.sh), [lib/cron.sh](lib/cron.sh)                                                                                                 | `lib/process.sh:33–35`, `lib/cron.sh:162–164`                                                                      |
-|   8 | Düzenli ifade      | `grep`, `awk` ve Bash `=~` ile düzenli ifade kullanımı                                        | [lib/cpu.sh](lib/cpu.sh), [lib/cron.sh](lib/cron.sh), [monitor.sh](monitor.sh)                                                                               | `lib/cpu.sh:19`, `lib/cron.sh:22`, `monitor.sh:188`                                                                |
-|   9 | Ayarlar            | Eşik değerleri, aralık, dizinler ve cron zamanlamasının `config.conf` dosyasından okunması    | [config.conf](config.conf), [monitor.sh](monitor.sh)                                                                                                         | `config.conf:1–21`, `monitor.sh:7,30`                                                                              |
+|   8 | Düzenli ifade      | `grep`, `awk` ve Bash `=~` ile düzenli ifade kullanımı                                        | [lib/cpu.sh](lib/cpu.sh), [lib/memory.sh](lib/memory.sh), [lib/cron.sh](lib/cron.sh), [monitor.sh](monitor.sh)                                               | `lib/cpu.sh:19`, `lib/memory.sh:20`, `lib/cron.sh:22`, `monitor.sh:188`                                            |
+|   9 | Ayarlar            | Eşik değerleri, aralık, dizinler ve cron zamanlamasının `config.conf` dosyasından okunması    | [config.conf](config.conf), [monitor.sh](monitor.sh)                                                                                                         | `config.conf:1–21`, `monitor.sh:7, 22–36` (`load_config`)                                                          |
 |  10 | Hata kontrolü      | Eksik bağımlılık (`command -v`), yazma/yetki kontrolü, hatalı girdi ve çıkış kodu kontrolleri | [lib/cron.sh](lib/cron.sh), [interfaces/tui.sh](interfaces/tui.sh), [interfaces/gui.sh](interfaces/gui.sh), [lib/process_control.sh](lib/process_control.sh) | `lib/cron.sh:8`, `interfaces/tui.sh:9`, `interfaces/gui.sh:9`, `lib/process_control.sh:4–26`                       |
+
+> Tablodaki satır sayıların GitHub'taki son commite göre yazılmıştır.
 
 ---
 
